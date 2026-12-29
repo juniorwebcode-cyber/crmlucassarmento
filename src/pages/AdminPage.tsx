@@ -92,9 +92,7 @@ export function AdminPage() {
     }
   };
 
-  const totalVolume = leads
-    .filter((l) => l.stage !== 'PERDIDO')
-    .reduce((sum, l) => sum + getLeadDealValue(l), 0);
+  const totalVolume = leads.reduce((sum, l) => sum + getLeadDealValue(l), 0);
 
   return (
     <div className="max-w-[1320px] mx-auto space-y-6">

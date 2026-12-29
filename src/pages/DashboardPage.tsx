@@ -53,46 +53,45 @@ export function DashboardPage() {
   const metrics = useMemo(() => {
     const countStage = (key: string) => leads.filter((l) => l.stage === key).length;
     const total = leads.length;
-    const novos = countStage('NOVO_LEAD');
-    const emAtendimento = countStage('EM_ATENDIMENTO') + countStage('PRIMEIRO_CONTATO');
+    const prospeccao = countStage('PROSPECCAO');
+    const qualificacao = countStage('QUALIFICACAO');
+    const apresentacao = countStage('APRESENTACAO');
+    const visita = countStage('VISITA');
+    const proposta = countStage('PROPOSTA');
+    const fechamento = countStage('FECHAMENTO');
+    const posVenda = countStage('POS_VENDA');
     const quentes = leads.filter(
-      (l) => l.temperature === 'Quente' && l.stage !== 'VENDA_FECHADA' && l.stage !== 'PERDIDO'
+      (l) => l.temperature === 'Quente' && l.stage !== 'FECHAMENTO' && l.stage !== 'POS_VENDA'
     ).length;
-    const visitasAgendadas = countStage('VISITA_AGENDADA');
-    const propostasEnviadas = countStage('PROPOSTA_ENVIADA');
-    const emNegociacao = countStage('EM_NEGOCIACAO');
-    const vendasFechadas = countStage('VENDA_FECHADA');
-    const perdidos = countStage('PERDIDO');
     const followUpsPendentes =
       tasks.filter((t) => t.status !== 'Concluída').length +
       leads.filter(
         (l) =>
-          l.stage !== 'VENDA_FECHADA' &&
-          l.stage !== 'PERDIDO' &&
           l.nextFollowUpAt &&
           (isDateOverdue(l.nextFollowUpAt) || isDateToday(l.nextFollowUpAt))
       ).length;
 
     const pipelineValue = leads
-      .filter((l) => l.stage !== 'PERDIDO' && l.stage !== 'VENDA_FECHADA')
+      .filter((l) => l.stage !== 'FECHAMENTO' && l.stage !== 'POS_VENDA')
       .reduce((sum, l) => sum + getLeadDealValue(l), 0);
 
     const closedValue = leads
-      .filter((l) => l.stage === 'VENDA_FECHADA')
+      .filter((l) => l.stage === 'FECHAMENTO' || l.stage === 'POS_VENDA')
       .reduce((sum, l) => sum + getLeadDealValue(l), 0);
 
-    const conversionRate = total > 0 ? Math.round((vendasFechadas / total) * 1000) / 10 : 0;
+    const closedCount = fechamento + posVenda;
+    const conversionRate = total > 0 ? Math.round((closedCount / total) * 1000) / 10 : 0;
 
     return {
       total,
-      novos,
-      emAtendimento,
+      prospeccao,
+      qualificacao,
+      apresentacao,
+      visita,
+      proposta,
+      fechamento,
+      posVenda,
       quentes,
-      visitasAgendadas,
-      propostasEnviadas,
-      emNegociacao,
-      vendasFechadas,
-      perdidos,
       followUpsPendentes,
       pipelineValue,
       closedValue,
@@ -108,9 +107,7 @@ export function DashboardPage() {
         (l) => l.createdAt && format(l.createdAt, 'yyyy-MM') === key
       );
       const negotiations = monthLeads.filter((l) =>
-        ['VISITA_AGENDADA', 'VISITA_REALIZADA', 'PROPOSTA_ENVIADA', 'EM_NEGOCIACAO', 'VENDA_FECHADA'].includes(
-          l.stage
-        )
+        ['APRESENTACAO', 'VISITA', 'PROPOSTA', 'FECHAMENTO', 'POS_VENDA'].includes(l.stage)
       ).length;
       const value = monthLeads.reduce((sum, l) => sum + getLeadDealValue(l), 0);
       return {
@@ -123,8 +120,8 @@ export function DashboardPage() {
   }, [leads]);
 
   const stageChartData = useMemo(() => {
-    return stages.map((stage) => ({
-      name: stage.name,
+    return stages.map((stage, idx) => ({
+      name: `${idx + 1}. ${stage.name}`,
       quantidade: leads.filter((l) => l.stage === stage.key).length,
       color: stage.color,
     }));
@@ -141,24 +138,33 @@ export function DashboardPage() {
   const conversionData = useMemo(() => {
     const total = Math.max(leads.length, 1);
     const stagesOrder = [
-      { label: 'Contato', count: leads.filter((l) => l.stage !== 'NOVO_LEAD').length },
       {
-        label: 'Visitas',
+        label: 'Qualificação',
         count: leads.filter((l) =>
-          ['VISITA_AGENDADA', 'VISITA_REALIZADA', 'PROPOSTA_ENVIADA', 'EM_NEGOCIACAO', 'VENDA_FECHADA'].includes(
+          ['QUALIFICACAO', 'APRESENTACAO', 'VISITA', 'PROPOSTA', 'FECHAMENTO', 'POS_VENDA'].includes(
             l.stage
           )
         ).length,
       },
       {
-        label: 'Propostas',
+        label: 'Apresentação',
         count: leads.filter((l) =>
-          ['PROPOSTA_ENVIADA', 'EM_NEGOCIACAO', 'VENDA_FECHADA'].includes(l.stage)
+          ['APRESENTACAO', 'VISITA', 'PROPOSTA', 'FECHAMENTO', 'POS_VENDA'].includes(l.stage)
         ).length,
       },
       {
-        label: 'Fechadas',
-        count: leads.filter((l) => l.stage === 'VENDA_FECHADA').length,
+        label: 'Visita',
+        count: leads.filter((l) =>
+          ['VISITA', 'PROPOSTA', 'FECHAMENTO', 'POS_VENDA'].includes(l.stage)
+        ).length,
+      },
+      {
+        label: 'Proposta',
+        count: leads.filter((l) => ['PROPOSTA', 'FECHAMENTO', 'POS_VENDA'].includes(l.stage)).length,
+      },
+      {
+        label: 'Fechamento',
+        count: leads.filter((l) => ['FECHAMENTO', 'POS_VENDA'].includes(l.stage)).length,
       },
     ];
     return stagesOrder.map((row) => ({
@@ -170,14 +176,14 @@ export function DashboardPage() {
 
   const kpiCards = [
     { label: 'Total de leads', value: metrics.total, tone: 'neutral' },
-    { label: 'Leads novos', value: metrics.novos, tone: 'blue' },
-    { label: 'Em atendimento', value: metrics.emAtendimento, tone: 'neutral' },
+    { label: '1. Prospecção', value: metrics.prospeccao, tone: 'blue' },
+    { label: '2. Qualificação', value: metrics.qualificacao, tone: 'neutral' },
+    { label: '3. Apresentação', value: metrics.apresentacao, tone: 'neutral' },
+    { label: '4. Visita', value: metrics.visita, tone: 'neutral' },
+    { label: '5. Proposta', value: metrics.proposta, tone: 'amber' },
+    { label: '6. Fechamento', value: metrics.fechamento, tone: 'green' },
+    { label: '7. Pós-venda', value: metrics.posVenda, tone: 'green' },
     { label: 'Leads quentes', value: metrics.quentes, tone: 'orange' },
-    { label: 'Visitas agendadas', value: metrics.visitasAgendadas, tone: 'neutral' },
-    { label: 'Propostas enviadas', value: metrics.propostasEnviadas, tone: 'amber' },
-    { label: 'Em negociação', value: metrics.emNegociacao, tone: 'neutral' },
-    { label: 'Vendas fechadas', value: metrics.vendasFechadas, tone: 'green' },
-    { label: 'Leads perdidos', value: metrics.perdidos, tone: 'red' },
     { label: 'Follow-ups pendentes', value: metrics.followUpsPendentes, tone: metrics.followUpsPendentes > 0 ? 'orange' : 'neutral' },
   ];
 

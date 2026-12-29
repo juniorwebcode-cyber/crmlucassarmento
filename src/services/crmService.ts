@@ -18,6 +18,7 @@ import { generateSafeId, slugifyStageKey } from '../lib/formatters';
 import { clampNum, clampStr, sanitizeHexColor, sanitizeLeadPayload, sanitizeTaskPayload } from '../lib/validation';
 import {
   DEFAULT_PIPELINE_STAGES,
+  LEGACY_STAGE_MAP,
   MAX_LENGTHS,
   type HistoryAction,
   type Lead,
@@ -73,26 +74,66 @@ export async function ensureUserWorkspace(user: User): Promise<void> {
     const stagesQuery = query(
       collection(db, 'pipeline_stages'),
       where('userId', '==', uid),
-      limit(1)
+      limit(30)
     );
     const stagesSnap = await getDocs(stagesQuery);
-    if (stagesSnap.empty) {
-      const batch = writeBatch(db);
-      for (const stage of DEFAULT_PIPELINE_STAGES) {
-        const stageId = `${uid}_stage_${stage.key}`;
-        batch.set(doc(db, 'pipeline_stages', stageId), {
-          id: stageId,
-          userId: uid,
-          key: stage.key,
-          name: stage.name,
-          color: stage.color,
-          position: stage.position,
-          createdAt: serverTimestamp(),
+    const hasLegacyStage = stagesSnap.docs.some(
+      (docSnap) => docSnap.data().key in LEGACY_STAGE_MAP
+    );
+    if (stagesSnap.empty || hasLegacyStage) {
+      await resetPipelineToDefault7Stages(uid, stagesSnap.docs);
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'pipeline_stages');
+  }
+}
+
+export async function resetPipelineToDefault7Stages(
+  uid: string,
+  existingStageDocs?: Array<{ ref: ReturnType<typeof doc>; data: () => Record<string, unknown> }>
+): Promise<void> {
+  try {
+    const stagesDocs =
+      existingStageDocs ??
+      (
+        await getDocs(
+          query(collection(db, 'pipeline_stages'), where('userId', '==', uid), limit(50))
+        )
+      ).docs;
+
+    const batch = writeBatch(db);
+    stagesDocs.forEach((docSnap) => batch.delete(docSnap.ref));
+
+    for (const stage of DEFAULT_PIPELINE_STAGES) {
+      const stageId = `${uid}_stage_${stage.key}`;
+      batch.set(doc(db, 'pipeline_stages', stageId), {
+        id: stageId,
+        userId: uid,
+        key: stage.key,
+        name: stage.name,
+        color: stage.color,
+        position: stage.position,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    const leadsSnap = await getDocs(
+      query(collection(db, 'leads'), where('userId', '==', uid), limit(300))
+    );
+    const validKeys = new Set(DEFAULT_PIPELINE_STAGES.map((s) => s.key));
+    leadsSnap.forEach((leadDoc) => {
+      const currentStage = String(leadDoc.data().stage || '');
+      if (!validKeys.has(currentStage)) {
+        const mappedStage = LEGACY_STAGE_MAP[currentStage] || 'PROSPECCAO';
+        batch.update(leadDoc.ref, {
+          stage: mappedStage,
           updatedAt: serverTimestamp(),
         });
       }
-      await batch.commit();
-    }
+    });
+
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'pipeline_stages');
   }
@@ -557,7 +598,7 @@ export async function fetchAdminOverview(): Promise<{
         features: data.features || '',
         temperature: data.temperature || 'Morno',
         source: data.source || 'Outros',
-        stage: data.stage || 'NOVO_LEAD',
+        stage: data.stage || 'PROSPECCAO',
         assignedTo: data.assignedTo || '',
         notes: data.notes || '',
         nextFollowUpAt: data.nextFollowUpAt || '',

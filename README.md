@@ -6,7 +6,7 @@ Sistema profissional de gestão comercial imobiliária construído com React, Ty
 
 - **Autenticação e segurança**: Login com Google (pré-configurado), cadastro e login por e-mail/senha, recuperação de senha, sessão persistente e rotas protegidas com isolamento total de dados por usuário (`userId`).
 - **Dashboard em tempo real**: 10 indicadores comerciais reais (sem dados fictícios), 5 gráficos interativos, seção **Atenção hoje** e **Atividades recentes**.
-- **Funil de vendas Kanban**: 9 etapas personalizáveis com Drag and Drop real (`@dnd-kit/core`), salvamento imediato no Firestore, registro automático na linha do tempo e filtros por temperatura, status, origem e período.
+- **Funil de vendas Kanban**: 7 etapas na ordem exata (Prospecção, Qualificação, Apresentação, Visita, Proposta, Fechamento e Pós-venda) com Drag and Drop real (`@dnd-kit/core`), salvamento imediato no Firestore, registro automático na linha do tempo e filtros por temperatura, status, origem e período.
 - **Gestão de leads e clientes**: Cadastro completo (dados pessoais, interesse, preferências, qualificação, origem e próximo acompanhamento), edição, exclusão com confirmação, busca e exportação CSV.
 - **Perfil individual do cliente**: Visão 360º, troca direta de etapa, botão WhatsApp, tarefas vinculadas, registro de interações (contato, visita, proposta, observação) e linha do tempo cronológica.
 - **Tarefas e acompanhamentos**: Filtros por hoje, amanhã, semana, atrasadas e concluídas, alertas visuais e vínculo direto com o histórico do cliente.

@@ -7,11 +7,12 @@ import { getInitials } from '../lib/formatters';
 import {
   createPipelineStage,
   deletePipelineStage,
+  resetPipelineToDefault7Stages,
   updateBrokerProfile,
   updateBrokerSettings,
   updatePipelineStage,
 } from '../services/crmService';
-import { ACCENT_COLORS, type PipelineStage } from '../types/crm';
+import { ACCENT_COLORS, STAGE_DESCRIPTIONS, type PipelineStage } from '../types/crm';
 
 import studioBanner from '../assets/images/brand_office_banner_1798559977760.jpg';
 
@@ -402,24 +403,42 @@ export function SettingsPage() {
 
       {/* Pipeline Stages Customization */}
       <section className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111A2E] p-6">
-        <div className="mb-4">
-          <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
-            Etapas do funil Kanban
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Personalize nomes, cores ou crie novas colunas para o seu fluxo comercial.
-          </p>
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+              Etapas do funil Kanban
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Ordem padrão em 7 etapas: Prospecção, Qualificação, Apresentação, Visita, Proposta, Fechamento e Pós-venda.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!user) return;
+              void resetPipelineToDefault7Stages(user.uid)
+                .then(() => notify('Funil restaurado para as 7 etapas padrão', 'success'))
+                .catch(() => notify('Erro ao restaurar etapas', 'error'));
+            }}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            Restaurar 7 etapas padrão
+          </button>
         </div>
 
         <div className="space-y-2.5">
-          {stages.map((stage) => {
+          {stages.map((stage, idx) => {
             const draft = stageDrafts[stage.id] || { name: stage.name, color: stage.color };
             const isDirty = draft.name !== stage.name || draft.color !== stage.color;
+            const desc = STAGE_DESCRIPTIONS[stage.key];
             return (
               <div
                 key={stage.id}
                 className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-[#0D1526]"
               >
+                <span className="w-6 text-center text-xs font-mono-num font-semibold text-slate-400 shrink-0">
+                  {idx + 1}
+                </span>
                 <input
                   type="color"
                   aria-label={`Cor da etapa ${stage.name}`}
@@ -432,17 +451,24 @@ export function SettingsPage() {
                   }
                   className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent shrink-0"
                 />
-                <input
-                  type="text"
-                  value={draft.name}
-                  onChange={(e) =>
-                    setStageDrafts((prev) => ({
-                      ...prev,
-                      [stage.id]: { ...draft, name: e.target.value },
-                    }))
-                  }
-                  className={INPUT_CLASS}
-                />
+                <div className="flex-1 min-w-0">
+                  <input
+                    type="text"
+                    value={draft.name}
+                    onChange={(e) =>
+                      setStageDrafts((prev) => ({
+                        ...prev,
+                        [stage.id]: { ...draft, name: e.target.value },
+                      }))
+                    }
+                    className={INPUT_CLASS}
+                  />
+                  {desc && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 px-1">
+                      {desc}
+                    </p>
+                  )}
+                </div>
                 <button
                   type="button"
                   onClick={() => void handleUpdateStage(stage)}

@@ -121,7 +121,7 @@ export function LoginPage() {
               em nuvem.
             </p>
             <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-200/80">
-              <span>Funil em 9 etapas</span>
+              <span>Funil em 7 etapas</span>
               <span aria-hidden="true">·</span>
               <span>Histórico auditável</span>
               <span aria-hidden="true">·</span>

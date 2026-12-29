@@ -68,19 +68,78 @@ export const TASK_STATUSES: TaskStatus[] = [
 export const DEFAULT_PIPELINE_STAGES: Array<{
   key: string;
   name: string;
+  description: string;
   color: string;
   position: number;
 }> = [
-  { key: 'NOVO_LEAD', name: 'Novo lead', color: '#2563EB', position: 0 },
-  { key: 'PRIMEIRO_CONTATO', name: 'Primeiro contato', color: '#0284C7', position: 1 },
-  { key: 'EM_ATENDIMENTO', name: 'Em atendimento', color: '#4F46E5', position: 2 },
-  { key: 'VISITA_AGENDADA', name: 'Visita agendada', color: '#7C3AED', position: 3 },
-  { key: 'VISITA_REALIZADA', name: 'Visita realizada', color: '#0D9488', position: 4 },
-  { key: 'PROPOSTA_ENVIADA', name: 'Proposta enviada', color: '#D97706', position: 5 },
-  { key: 'EM_NEGOCIACAO', name: 'Em negociação', color: '#EA580C', position: 6 },
-  { key: 'VENDA_FECHADA', name: 'Venda fechada', color: '#16A34A', position: 7 },
-  { key: 'PERDIDO', name: 'Perdido', color: '#DC2626', position: 8 },
+  {
+    key: 'PROSPECCAO',
+    name: 'Prospecção',
+    description: 'Encontrar compradores e proprietários.',
+    color: '#2563EB',
+    position: 0,
+  },
+  {
+    key: 'QUALIFICACAO',
+    name: 'Qualificação',
+    description: 'Entender renda, orçamento, localização, necessidade e prazo.',
+    color: '#0284C7',
+    position: 1,
+  },
+  {
+    key: 'APRESENTACAO',
+    name: 'Apresentação',
+    description: 'Enviar imóveis compatíveis com o perfil.',
+    color: '#4F46E5',
+    position: 2,
+  },
+  {
+    key: 'VISITA',
+    name: 'Visita',
+    description: 'Agendar e apresentar o imóvel.',
+    color: '#7C3AED',
+    position: 3,
+  },
+  {
+    key: 'PROPOSTA',
+    name: 'Proposta',
+    description: 'Negociar condições com comprador e proprietário.',
+    color: '#D97706',
+    position: 4,
+  },
+  {
+    key: 'FECHAMENTO',
+    name: 'Fechamento',
+    description: 'Documentação, contrato e comissão.',
+    color: '#16A34A',
+    position: 5,
+  },
+  {
+    key: 'POS_VENDA',
+    name: 'Pós-venda',
+    description: 'Acompanhar cliente e solicitar indicações.',
+    color: '#0D9488',
+    position: 6,
+  },
 ];
+
+export const STAGE_DESCRIPTIONS: Record<string, string> = Object.fromEntries(
+  DEFAULT_PIPELINE_STAGES.map((s) => [s.key, s.description])
+);
+
+export const CLOSED_STAGE_KEYS = ['FECHAMENTO', 'POS_VENDA'];
+
+export const LEGACY_STAGE_MAP: Record<string, string> = {
+  NOVO_LEAD: 'PROSPECCAO',
+  PRIMEIRO_CONTATO: 'QUALIFICACAO',
+  EM_ATENDIMENTO: 'APRESENTACAO',
+  VISITA_AGENDADA: 'VISITA',
+  VISITA_REALIZADA: 'VISITA',
+  PROPOSTA_ENVIADA: 'PROPOSTA',
+  EM_NEGOCIACAO: 'PROPOSTA',
+  VENDA_FECHADA: 'FECHAMENTO',
+  PERDIDO: 'POS_VENDA',
+};
 
 export const ACCENT_COLORS = [
   { name: 'Azul Sarmento', hex: '#1D4ED8' },

@@ -274,7 +274,7 @@ export function CRMProvider({ children }: { children: ReactNode }) {
                 features: d.features || '',
                 temperature: d.temperature || 'Morno',
                 source: d.source || 'Outros',
-                stage: d.stage || 'NOVO_LEAD',
+                stage: d.stage || 'PROSPECCAO',
                 assignedTo: d.assignedTo || '',
                 notes: d.notes || '',
                 nextFollowUpAt: d.nextFollowUpAt || '',
@@ -413,8 +413,9 @@ export function CRMProvider({ children }: { children: ReactNode }) {
   const attentionLeads = useMemo(() => {
     return leads
       .filter((lead) => {
-        if (lead.stage === 'VENDA_FECHADA' || lead.stage === 'PERDIDO') return false;
-        if (!lead.nextFollowUpAt) return lead.temperature === 'Quente';
+        if (!lead.nextFollowUpAt) {
+          return lead.temperature === 'Quente' && lead.stage !== 'FECHAMENTO' && lead.stage !== 'POS_VENDA';
+        }
         return isDateOverdue(lead.nextFollowUpAt) || isDateToday(lead.nextFollowUpAt);
       })
       .sort((a, b) => {

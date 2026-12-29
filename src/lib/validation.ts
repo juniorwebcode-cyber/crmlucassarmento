@@ -35,7 +35,7 @@ export function sanitizeHexColor(value: string, fallback = '#1D4ED8'): string {
 }
 
 export function sanitizeStageKey(value: string): string {
-  return STAGE_KEY_PATTERN.test(value) ? value.slice(0, MAX_LENGTHS.stageKey) : 'NOVO_LEAD';
+  return STAGE_KEY_PATTERN.test(value) ? value.slice(0, MAX_LENGTHS.stageKey) : 'PROSPECCAO';
 }
 
 export function sanitizeLeadPayload(input: LeadFormValues): LeadFormValues {

@@ -55,17 +55,19 @@ export function ReportsPage() {
   const summary = useMemo(() => {
     const total = filteredLeads.length;
     const hot = filteredLeads.filter((l) => l.temperature === 'Quente').length;
-    const lost = filteredLeads.filter((l) => l.stage === 'PERDIDO').length;
-    const won = filteredLeads.filter((l) => l.stage === 'VENDA_FECHADA').length;
+    const inProposal = filteredLeads.filter((l) => l.stage === 'PROPOSTA').length;
+    const won = filteredLeads.filter(
+      (l) => l.stage === 'FECHAMENTO' || l.stage === 'POS_VENDA'
+    ).length;
     const conversion = total > 0 ? Math.round((won / total) * 1000) / 10 : 0;
     const potentialValue = filteredLeads
-      .filter((l) => l.stage !== 'PERDIDO' && l.stage !== 'VENDA_FECHADA')
+      .filter((l) => l.stage !== 'FECHAMENTO' && l.stage !== 'POS_VENDA')
       .reduce((sum, l) => sum + getLeadDealValue(l), 0);
     const closedValue = filteredLeads
-      .filter((l) => l.stage === 'VENDA_FECHADA')
+      .filter((l) => l.stage === 'FECHAMENTO' || l.stage === 'POS_VENDA')
       .reduce((sum, l) => sum + getLeadDealValue(l), 0);
 
-    return { total, hot, lost, won, conversion, potentialValue, closedValue };
+    return { total, hot, inProposal, won, conversion, potentialValue, closedValue };
   }, [filteredLeads]);
 
   const byStage = useMemo(() => {
@@ -99,7 +101,7 @@ export function ReportsPage() {
         vendas: 0,
       };
       existing.leads += 1;
-      if (lead.stage === 'VENDA_FECHADA') existing.vendas += 1;
+      if (lead.stage === 'FECHAMENTO' || lead.stage === 'POS_VENDA') existing.vendas += 1;
       map.set(key, existing);
     });
     return Array.from(map.entries())
@@ -181,11 +183,11 @@ export function ReportsPage() {
         {[
           { label: 'Leads no período', value: String(summary.total) },
           { label: 'Leads quentes', value: String(summary.hot) },
-          { label: 'Vendas fechadas', value: String(summary.won) },
-          { label: 'Leads perdidos', value: String(summary.lost) },
+          { label: 'Em proposta', value: String(summary.inProposal) },
+          { label: 'Fechamentos / Pós-venda', value: String(summary.won) },
           { label: 'Taxa de conversão', value: `${summary.conversion}%` },
           { label: 'Valor potencial', value: formatCurrency(summary.potentialValue), mono: true },
-          { label: 'Vendas realizadas', value: formatCurrency(summary.closedValue), mono: true },
+          { label: 'Volume fechado', value: formatCurrency(summary.closedValue), mono: true },
         ].map((item) => (
           <div
             key={item.label}

@@ -42,6 +42,7 @@ import {
 import { deleteLeadWithRelations, moveLeadStage } from '../services/crmService';
 import {
   LEAD_SOURCES,
+  STAGE_DESCRIPTIONS,
   type Lead,
   type PipelineStage,
 } from '../types/crm';
@@ -266,6 +267,7 @@ function DraggableLeadCard(props: {
 
 function KanbanColumn({
   stage,
+  index,
   leads,
   allStages,
   onAddLead,
@@ -275,6 +277,7 @@ function KanbanColumn({
   onMoveLead,
 }: {
   stage: PipelineStage;
+  index: number;
   leads: Lead[];
   allStages: PipelineStage[];
   onAddLead: (stageKey: string) => void;
@@ -285,11 +288,12 @@ function KanbanColumn({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: stage.key });
   const totalValue = leads.reduce((sum, l) => sum + getLeadDealValue(l), 0);
+  const description = STAGE_DESCRIPTIONS[stage.key];
 
   return (
     <div
       ref={setNodeRef}
-      className={`w-[288px] shrink-0 flex flex-col rounded-xl border transition-colors max-h-[calc(100vh-240px)] min-h-[420px] ${
+      className={`w-[292px] shrink-0 flex flex-col rounded-xl border transition-colors max-h-[calc(100vh-240px)] min-h-[420px] ${
         isOver
           ? 'border-blue-500 bg-blue-50/50 dark:bg-blue-950/20'
           : 'border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-[#0D1526]'
@@ -301,7 +305,10 @@ function KanbanColumn({
       />
       <div className="px-3.5 py-3 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-xs font-bold tracking-wide text-slate-800 dark:text-slate-100 truncate">
+          <h2 className="font-display text-[13px] font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
+            <span className="font-mono-num text-slate-400 dark:text-slate-500 mr-1.5 font-medium">
+              {index + 1}
+            </span>
             {stage.name}
           </h2>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -318,7 +325,12 @@ function KanbanColumn({
             </button>
           </div>
         </div>
-        <p className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400 mt-1">
+        {description && (
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug line-clamp-2 min-h-[30px]">
+            {description}
+          </p>
+        )}
+        <p className="text-[11px] font-mono-num text-slate-500 dark:text-slate-400 mt-1.5 pt-1.5 border-t border-slate-200/60 dark:border-slate-800/80">
           {formatCurrencyCompact(totalValue)} em potencial
         </p>
       </div>
@@ -407,7 +419,7 @@ export function PipelinePage() {
       if (quickFilter === 'quentes' && lead.temperature !== 'Quente') return false;
       if (quickFilter === 'mornos' && lead.temperature !== 'Morno') return false;
       if (quickFilter === 'frios' && lead.temperature !== 'Frio') return false;
-      if (quickFilter === 'novos' && lead.stage !== 'NOVO_LEAD') return false;
+      if (quickFilter === 'novos' && lead.stage !== 'PROSPECCAO') return false;
       if (
         quickFilter === 'pendentes' &&
         !(lead.nextFollowUpAt && (isDateOverdue(lead.nextFollowUpAt) || isDateToday(lead.nextFollowUpAt)))
@@ -421,10 +433,7 @@ export function PipelinePage() {
   }, [effectiveLeads, quickFilter, sourceFilter, periodFilter]);
 
   const totalPipelineValue = useMemo(
-    () =>
-      filteredLeads
-        .filter((l) => l.stage !== 'PERDIDO')
-        .reduce((sum, l) => sum + getLeadDealValue(l), 0),
+    () => filteredLeads.reduce((sum, l) => sum + getLeadDealValue(l), 0),
     [filteredLeads]
   );
 
@@ -492,7 +501,7 @@ export function PipelinePage() {
     { id: 'quentes', label: 'Quentes' },
     { id: 'mornos', label: 'Mornos' },
     { id: 'frios', label: 'Frios' },
-    { id: 'novos', label: 'Novos' },
+    { id: 'novos', label: 'Prospecção' },
     { id: 'pendentes', label: 'Pendentes' },
   ];
 
@@ -590,10 +599,11 @@ export function PipelinePage() {
           onDragEnd={handleDragEnd}
         >
           <div className="flex gap-3 overflow-x-auto pb-4 custom-scrollbar items-start">
-            {stages.map((stage) => (
+            {stages.map((stage, idx) => (
               <KanbanColumn
                 key={stage.key}
                 stage={stage}
+                index={idx}
                 leads={filteredLeads.filter((l) => l.stage === stage.key)}
                 allStages={stages}
                 onAddLead={(stageKey) => {

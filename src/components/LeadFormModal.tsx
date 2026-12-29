@@ -89,7 +89,7 @@ export function LeadFormModal({
       features: '',
       temperature: 'Morno',
       source: 'Instagram',
-      stage: defaultStage || stages[0]?.key || 'NOVO_LEAD',
+      stage: defaultStage || stages[0]?.key || 'PROSPECCAO',
       assignedTo: profile?.name || user?.displayName || '',
       notes: '',
       nextFollowUpAt: toISODateInput(followUpDate),
